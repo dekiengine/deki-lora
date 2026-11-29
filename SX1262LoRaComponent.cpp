@@ -9,7 +9,14 @@
 #include <memory>
 #include <string>
 
-#if defined(ESP32)
+// A Tactility app does not drive the radio: Tactility's kernel does, and its
+// mesh may be using it. TactilityLoRaSetup (deki-tactility-integration) goes
+// through the kernel's radio instead.
+#if defined(ESP32) && !defined(DEKI_TACTILITY_TARGET)
+#define DEKI_LORA_SX1262_DRIVER 1
+#endif
+
+#if DEKI_LORA_SX1262_DRIVER
 #include "driver/gpio.h"
 #include "driver/spi_master.h"
 #include "esp_timer.h"
@@ -26,7 +33,7 @@ namespace
 constexpr size_t kNoUpdate = static_cast<size_t>(-1);
 size_t s_UpdateId = kNoUpdate;
 
-#if defined(ESP32)
+#if DEKI_LORA_SX1262_DRIVER
 
 // The SX1262 on an ESP-IDF SPI bus. Joins the bus when the display (or an SD
 // card) has already started it: ESP-IDF allows several devices on one bus,
@@ -118,7 +125,7 @@ SX1262Radio* s_Radio = nullptr;
 
 void SX1262LoRaComponent::Setup(SetupCallback onComplete)
 {
-#if defined(ESP32)
+#if DEKI_LORA_SX1262_DRIVER
     if (!s_Radio)
     {
         std::string error;
@@ -178,6 +185,12 @@ void SX1262LoRaComponent::Setup(SetupCallback onComplete)
                 }
             });
     }
+    onComplete(true);
+#elif defined(DEKI_TACTILITY_TARGET)
+    // The radio is Tactility's, and its mesh may be on it: driving the chip
+    // from here would break the mesh. TactilityLoRaSetup sets it up.
+    DEKI_LOG_WARNING("SX1262LoRaComponent: on Tactility the radio is the system's; use Tactility LoRa "
+                     "(TactilityLoRaSetup) in the boot scene");
     onComplete(true);
 #else
     // No radio driver on this platform: the game sees none.

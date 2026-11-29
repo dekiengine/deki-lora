@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ILoRaRadio.h"
+#include "LoRaAirtime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -82,13 +83,11 @@ private:
 
     ISX126xBus& m_Bus;
     SX1262Config m_Config;
-    bool m_LowDataRateOptimize = false;
 
     bool m_Sending = false;
     uint32_t m_SendStartedMs = 0;
     uint32_t m_SendAirtimeMs = 0;
-    uint32_t m_NextSendAllowedMs = 0;
-    bool m_HaveSent = false;
+    LoRaDutyCycle m_DutyCycle;
 
     uint32_t m_Sent = 0;
     uint32_t m_Received = 0;

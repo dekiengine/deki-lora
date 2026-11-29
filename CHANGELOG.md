@@ -8,6 +8,22 @@ breaking change bumps the minor across the editor, the engine and every
 package together, so a package with no changes of its own is still released
 alongside one that has them.
 
+## Unreleased
+
+### Added
+- **The radio on Tactility.** Tactility LoRa (deki-tactility-integration)
+  gives a Tactility app Tactility's LoRa radio through the same API, sharing
+  it with Tactility's mesh (Meshtastic or MeshCore): while the mesh is on,
+  the game has none.
+- `DekiLoRa::GetStatus()` (`NoRadio`, `Ready`, `Busy`) and `GetBusyOwner()`
+  say why `GetCurrent()` is `nullptr`.
+- `LoRaAirtime.h`: the time on air and the duty cycle, which every radio
+  counts the same way.
+
+### Changed
+- **SX1262 LoRa does nothing in a Tactility app** and logs a warning. It
+  drove the chip under Tactility's own driver, which broke Tactility's mesh.
+
 ## 0.40.0
 
 ### Changed

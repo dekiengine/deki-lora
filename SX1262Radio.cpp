@@ -272,11 +272,10 @@ bool SX1262Radio::Begin(const SX1262Config& config, std::string& error)
     Command(bufferBase, sizeof(bufferBase));
 
     // Low data rate optimisation is required once a symbol lasts 16 ms.
-    const double symbolMs = std::ldexp(1.0, config.spreadingFactor) * 1000.0 / config.bandwidthHz;
-    m_LowDataRateOptimize = symbolMs >= 16.0;
+    const bool lowDataRateOptimize = LowDataRateOptimize(config.spreadingFactor, config.bandwidthHz);
     const uint8_t modulation[] = { kSetModulationParams, static_cast<uint8_t>(config.spreadingFactor), bandwidth,
                                    static_cast<uint8_t>(config.codingRate - 4),
-                                   static_cast<uint8_t>(m_LowDataRateOptimize ? 1 : 0) };
+                                   static_cast<uint8_t>(lowDataRateOptimize ? 1 : 0) };
     Command(modulation, sizeof(modulation));
 
     // The one-byte LoRa sync word, as the chip stores it in two registers.
@@ -312,15 +311,8 @@ bool SX1262Radio::Begin(const SX1262Config& config, std::string& error)
 
 uint32_t SX1262Radio::TimeOnAirMs(size_t size) const
 {
-    // Semtech's formula (SX1262 datasheet 6.1.4): explicit header, CRC on.
-    const int sf = m_Config.spreadingFactor;
-    const double symbolMs = std::ldexp(1.0, sf) * 1000.0 / m_Config.bandwidthHz;
-    const int de = m_LowDataRateOptimize ? 1 : 0;
-    const double bits = 8.0 * static_cast<double>(size) - 4.0 * sf + 28.0 + 16.0;
-    const double perBlock = 4.0 * (sf - 2 * de);
-    const double payloadSymbols = 8.0 + std::max(std::ceil(bits / perBlock) * m_Config.codingRate, 0.0);
-    const double preambleSymbols = m_Config.preambleLength + 4.25;
-    return static_cast<uint32_t>(std::ceil((preambleSymbols + payloadSymbols) * symbolMs));
+    return LoRaTimeOnAirMs(m_Config.spreadingFactor, m_Config.bandwidthHz, m_Config.codingRate,
+                           m_Config.preambleLength, size);
 }
 
 uint32_t SX1262Radio::MillisecondsUntilCanSend() const
@@ -330,12 +322,7 @@ uint32_t SX1262Radio::MillisecondsUntilCanSend() const
         const uint32_t sinceStart = m_Bus.NowMs() - m_SendStartedMs;
         return sinceStart < m_SendAirtimeMs ? m_SendAirtimeMs - sinceStart : 1;
     }
-    if (!m_HaveSent)
-    {
-        return 0;
-    }
-    const int32_t left = static_cast<int32_t>(m_NextSendAllowedMs - m_Bus.NowMs());
-    return left > 0 ? static_cast<uint32_t>(left) : 0;
+    return m_DutyCycle.MillisecondsLeft(m_Bus.NowMs());
 }
 
 bool SX1262Radio::Send(const uint8_t* data, size_t size)
@@ -364,15 +351,11 @@ bool SX1262Radio::Send(const uint8_t* data, size_t size)
         return false;
     }
 
-    // The duty cycle counts from the start: a packet of T on air at d% is
-    // followed by T * (100 / d - 1) of silence, T * 100 / d in all.
     const uint32_t now = m_Bus.NowMs();
     m_SendAirtimeMs = TimeOnAirMs(size);
-    const float duty = std::clamp(m_Config.dutyCyclePercent, 0.01f, 100.0f);
-    m_NextSendAllowedMs = now + static_cast<uint32_t>(std::ceil(m_SendAirtimeMs * 100.0f / duty));
+    m_DutyCycle.Started(now, m_SendAirtimeMs, m_Config.dutyCyclePercent);
     m_SendStartedMs = now;
     m_Sending = true;
-    m_HaveSent = true;
     return true;
 }
 

@@ -34,6 +34,11 @@ if (auto* radio = DekiLora::DekiLoRa::GetCurrent())
 The radio listens whenever it is not sending; received packets queue (the
 last 8) until read.
 
+`DekiLora::DekiLoRa::GetStatus()` says why there is no radio: `NoRadio` (none
+on the board, or it did not answer), or `Busy` when the device has one that
+something else holds; `GetBusyOwner()` names the holder ("mesh" for
+Tactility's mesh).
+
 ## Frequency, power and duty cycle
 
 Radio use is regulated. Set the frequency, power and duty cycle your region
@@ -53,6 +58,24 @@ DIO2 switching the antenna. Those are the component's defaults.
 
 Only ESP-IDF builds have a driver. Elsewhere the component starts no radio,
 and `GetCurrent()` stays `nullptr`.
+
+## Tactility
+
+In a Tactility app the radio is Tactility's: its kernel runs the chip, and
+its mesh (Meshtastic or MeshCore) holds it while it is on. **Tactility LoRa**
+(`DekiTactility::TactilityLoRaSetup`, from deki-tactility-integration, in the
+Tactility boot scene) takes it through Tactility's radio API, with the same
+radio settings, so game code is the same as on Deki's own firmware.
+SX1262 LoRa does nothing there.
+
+While the mesh is on, the game has no radio: `GetStatus()` is `Busy` and
+`GetBusyOwner()` is "mesh". The game does not turn the mesh off; once the
+user does, the radio becomes the game's within a second. When the game
+closes, the radio goes back to Tactility.
+
+Tactility refuses a frequency or power outside the region set in its
+settings. Its driver does not count packets with a bad CRC, so
+`PacketsCorrupt()` stays 0 there.
 
 ## Namespace
 
