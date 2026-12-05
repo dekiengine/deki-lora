@@ -8,7 +8,7 @@ breaking change bumps the minor across the editor, the engine and every
 package together, so a package with no changes of its own is still released
 alongside one that has them.
 
-## Unreleased
+## 0.50.0
 
 ### Added
 - **The radio on Tactility.** Tactility LoRa (deki-tactility-integration)
@@ -21,6 +21,8 @@ alongside one that has them.
   counts the same way.
 
 ### Changed
+- `minEngine` 0.50.0: uses what is new in engine 0.50.0, so an older editor keeps
+  this package's previous version.
 - **SX1262 LoRa does nothing in a Tactility app** and logs a warning. It
   drove the chip under Tactility's own driver, which broke Tactility's mesh.
 
