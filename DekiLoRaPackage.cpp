@@ -21,7 +21,7 @@ using namespace DekiLora;
 
 extern "C"
 {
-    DEKI_LORA_API int DekiLoRaEnsureRegistered(void)
+    DEKI_LORA_API int DekiLoRaEnsureRegistered()
     {
         if (s_LoRaRegistered)
         {
@@ -32,11 +32,11 @@ extern "C"
         return ::DekiLoRaGetAutoComponentCount();
     }
 
-    DEKI_PLUGIN_API const char* DekiPluginGetName(void)
+    DEKI_PLUGIN_API const char* DekiPluginGetName()
     {
         return "Deki LoRa Package";
     }
-    DEKI_PLUGIN_API const char* DekiPluginGetVersion(void)
+    DEKI_PLUGIN_API const char* DekiPluginGetVersion()
     {
 #ifdef DEKI_PACKAGE_VERSION
         return DEKI_PACKAGE_VERSION;
@@ -44,18 +44,18 @@ extern "C"
         return "0.0.0-dev";
 #endif
     }
-    DEKI_PLUGIN_API int DekiPluginInit(void)
+    DEKI_PLUGIN_API int DekiPluginInit()
     {
         return 0;
     }
-    DEKI_PLUGIN_API void DekiPluginShutdown(void)
+    DEKI_PLUGIN_API void DekiPluginShutdown()
     {
         s_LoRaRegistered = false;
         // The engine must not call into this DLL's code once it unloads.
         SX1262LoRaComponent::StopUpdates();
         DekiLoRa::SetCurrent(nullptr);
     }
-    DEKI_PLUGIN_API int DekiPluginGetComponentCount(void)
+    DEKI_PLUGIN_API int DekiPluginGetComponentCount()
     {
         return ::DekiLoRaGetAutoComponentCount();
     }
@@ -63,7 +63,7 @@ extern "C"
     {
         return ::DekiLoRaGetAutoComponentMeta(index);
     }
-    DEKI_PLUGIN_API void DekiPluginRegisterComponents(void)
+    DEKI_PLUGIN_API void DekiPluginRegisterComponents()
     {
         DekiLoRaEnsureRegistered();
     }
